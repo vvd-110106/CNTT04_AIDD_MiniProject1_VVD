@@ -115,4 +115,40 @@ function addExpense(args) {
   };
 }
 
-module.exports = { findCategory, listExpenses, calcPercent, totalExpenses, nextTransactionCode, addExpense };
+function deleteExpense(args) {
+  const rawCode = args[0];
+  if (!rawCode || !rawCode.trim()) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js delete <mã khoản chi>'] };
+  }
+
+  const trimmed = rawCode.trim();
+  const target = normalizeCode(trimmed);
+  const transactions = readData('transactions');
+  const index = transactions.findIndex(tx => normalizeCode(tx.code) === target);
+  if (index < 0) {
+    return { code: 1, errors: [`Không có khoản chi ${trimmed}`] };
+  }
+
+  const tx = transactions[index];
+  const txMonth = tx.date.slice(0, 7);
+  if (txMonth !== today().slice(0, 7)) {
+    return {
+      code: 1,
+      errors: [`Không xóa được ${tx.code}: khoản chi tháng ${formatMonth(txMonth)} đã chốt`],
+    };
+  }
+
+  const updated = transactions.filter((_, i) => i !== index);
+  writeData('transactions', updated);
+  return { code: 0, lines: [`Đã xóa ${tx.code}`] };
+}
+
+module.exports = {
+  findCategory,
+  listExpenses,
+  calcPercent,
+  totalExpenses,
+  nextTransactionCode,
+  addExpense,
+  deleteExpense,
+};
