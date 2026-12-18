@@ -4,6 +4,7 @@
 - Chạy bộ test hợp đồng: `npm test`
 - Chạy thử lệnh xem danh sách tháng 12 trên bản sao dữ liệu: `node scripts/try.js list 2026-12`
 - Chạy thử lệnh tổng theo danh mục: `node scripts/try.js total 2026-12`
+- Chạy thử lệnh xem hạn mức còn lại theo ngày: `node scripts/try.js budget`
 - Chạy thử nhiều lệnh nối tiếp (không đụng dữ liệu thật): `node scripts/try.js add 2026-12-18 35000 an-uong Cơm trưa + list 2026-12`
 
 ## Cấu trúc thư mục

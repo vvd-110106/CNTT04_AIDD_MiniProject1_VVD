@@ -1,6 +1,7 @@
 // Sổ chi tiêu cá nhân. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
 const { listExpenses, totalExpenses, addExpense, deleteExpense } = require('./commands');
+const { budgetCommand } = require('./budget');
 
 const USAGE = [
   'Cách dùng:',
@@ -8,6 +9,7 @@ const USAGE = [
   '  node src/app.js list [YYYY-MM]                                 các khoản chi của tháng',
   '  node src/app.js total [YYYY-MM]                                tổng theo danh mục so với hạn mức',
   '  node src/app.js delete <mã khoản chi>                          xóa một khoản chi của tháng này',
+  '  node src/app.js budget [mã danh mục]                           hạn mức còn lại theo ngày trong tháng này',
 ];
 
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['list', '2026-12'].
@@ -23,6 +25,8 @@ function run(params) {
       return addExpense(args);
     case 'delete':
       return deleteExpense(args);
+    case 'budget':
+      return budgetCommand(args);
     default:
       return { code: 1, errors: USAGE };
   }
