@@ -1,5 +1,5 @@
-const { readData } = require('./store');
-const { today } = require('./dates');
+const { readData, writeData } = require('./store');
+const { today, isDate, formatDate } = require('./dates');
 const { formatAmount, formatVnd, normalizeCode, isValidMonth, formatMonth, formatDayMonth } = require('./format');
 
 function findCategory(categories, rawCode) {
@@ -68,4 +68,51 @@ function totalExpenses(args) {
   return { code: 0, lines };
 }
 
-module.exports = { findCategory, listExpenses, calcPercent, totalExpenses };
+function nextTransactionCode(transactions) {
+  let maxNum = 0;
+  for (const tx of transactions) {
+    const match = String(tx.code || '').match(/(\d+)$/);
+    if (match) {
+      const num = Number(match[1]);
+      if (num > maxNum) maxNum = num;
+    }
+  }
+  return 'GD' + String(maxNum + 1).padStart(3, '0');
+}
+
+function addExpense(args) {
+  const [dateRaw, amountRaw, catRaw, ...noteParts] = args;
+  if (!dateRaw || !amountRaw || !catRaw || !catRaw.trim()) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js add <ngày> <số tiền> <mã danh mục> [ghi chú]'] };
+  }
+  if (!isDate(dateRaw)) {
+    return { code: 1, errors: [`Ngày không hợp lệ: ${dateRaw}`] };
+  }
+  if (dateRaw > today()) {
+    return { code: 1, errors: [`Không ghi khoản chi cho ngày sau hôm nay: ${formatDate(dateRaw)}`] };
+  }
+  if (!/^\d+$/.test(amountRaw) || Number(amountRaw) <= 0 || !Number.isSafeInteger(Number(amountRaw))) {
+    return { code: 1, errors: [`Số tiền không hợp lệ: ${amountRaw}`] };
+  }
+
+  const trimmedCat = catRaw.trim();
+  const categories = readData('categories');
+  const category = findCategory(categories, trimmedCat);
+  if (!category) {
+    return { code: 1, errors: [`Không có danh mục ${trimmedCat}`] };
+  }
+
+  const transactions = readData('transactions');
+  const amount = Number(amountRaw);
+  const code = nextTransactionCode(transactions);
+  const note = noteParts.join(' ');
+  transactions.push({ code, date: dateRaw, amount, category: category.code, note });
+  writeData('transactions', transactions);
+
+  return {
+    code: 0,
+    lines: [`Đã thêm ${code}: ${formatDate(dateRaw)}, ${category.name}, ${formatVnd(amount)}`],
+  };
+}
+
+module.exports = { findCategory, listExpenses, calcPercent, totalExpenses, nextTransactionCode, addExpense };
